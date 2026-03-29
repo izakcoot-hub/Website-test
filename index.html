@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bodhi Khaya Retreat — Cost Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --sage: #6b7c5e; --sage-light: #8fa080; --sage-pale: #e8ede4;
+    --earth: #8b6f47; --earth-light: #c4a882; --earth-pale: #f0e8da;
+    --ink: #1e2118; --ink-mid: #3d4236; --ink-soft: #6b7162;
+    --cream: #f7f4ef; --white: #fdfcfa; --border: #d4cec4;
+    --success: #4a7c59; --success-pale: #e4ede7;
+  }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body { font-family: 'DM Mono', monospace; background: var(--cream); color: var(--ink); min-height: 100vh; }
+
+  header { background: var(--ink); color: var(--cream); padding: 3rem 2rem 2.5rem; position: relative; overflow: hidden; }
+  header::before { content:''; position:absolute; inset:0; background: repeating-linear-gradient(-45deg,transparent,transparent 40px,rgba(255,255,255,.015) 40px,rgba(255,255,255,.015) 41px); pointer-events:none; }
+  .header-inner { max-width: 960px; margin: 0 auto; position: relative; }
+  .header-eyebrow { font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sage-light); margin-bottom: 1rem; }
+  header h1 { font-family: 'Cormorant Garamond', serif; font-size: clamp(2rem,5vw,3.2rem); font-weight: 300; line-height: 1.1; color: var(--white); }
+  header h1 em { font-style: italic; color: var(--earth-light); }
+  .header-sub { font-size: 0.68rem; color: rgba(247,244,239,.5); letter-spacing: .05em; margin-top: .75rem; }
+  .header-badges { display:flex; gap:.6rem; margin-top:1.25rem; flex-wrap:wrap; }
+  .badge { font-size:.58rem; letter-spacing:.15em; text-transform:uppercase; padding:.25rem .65rem; border:1px solid rgba(255,255,255,.15); color:rgba(247,244,239,.6); }
+
+  nav { background: var(--white); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .nav-inner { max-width: 960px; margin: 0 auto; display: flex; overflow-x: auto; scrollbar-width: none; }
+  .nav-inner::-webkit-scrollbar { display: none; }
+  .tab-btn { flex-shrink:0; padding:.9rem 1.4rem; font-family:'DM Mono',monospace; font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); background:none; border:none; border-bottom:2px solid transparent; cursor:pointer; transition:all .2s; white-space:nowrap; }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active { color: var(--sage); border-bottom-color: var(--sage); }
+
+  main { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .section-label { font-size:.58rem; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:1.25rem; padding-bottom:.5rem; border-bottom:1px solid var(--border); }
+  .page-intro { font-size:.72rem; line-height:1.7; color:var(--ink-soft); margin-bottom:1.75rem; }
+
+  .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:2rem; }
+  .metric-card { background:var(--white); padding:1.1rem 1rem; }
+  .metric-card-label { font-size:.56rem; letter-spacing:.15em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:.4rem; }
+  .metric-card-value { font-family:'Cormorant Garamond',serif; font-size:1.8rem; font-weight:300; color:var(--ink); line-height:1; }
+  .metric-card-value.green { color:var(--success); }
+  .metric-card-value.earth { color:var(--earth); }
+  .metric-card-sub { font-size:.56rem; color:var(--ink-soft); margin-top:.25rem; }
+
+  .table-wrap { border:1px solid var(--border); background:var(--white); margin-bottom:1.5rem; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.7rem; }
+  thead tr { background:var(--sage-pale); }
+  th { padding:.65rem 1rem; text-align:left; font-size:.57rem; letter-spacing:.12em; text-transform:uppercase; color:var(--sage); font-weight:400; white-space:nowrap; }
+  th.r, td.r { text-align:right; }
+  td { padding:.7rem 1rem; border-top:1px solid var(--border); color:var(--ink-mid); vertical-align:top; }
+  tr:first-child td { border-top:none; }
+  tr.sub-row td { background:var(--cream); font-weight:500; color:var(--ink); }
+  tr.total-row td { background:var(--ink); color:var(--cream); font-weight:500; }
+  tr.profit-row td { background:var(--success-pale); color:var(--success); font-weight:500; }
+  tr.margin-row td { background:var(--sage-pale); color:var(--sage); }
+  .td-sub { font-size:.6rem; color:var(--ink-soft); display:block; margin-top:.15rem; }
+  .pill { display:inline-block; font-size:.52rem; letter-spacing:.1em; text-transform:uppercase; padding:.12rem .45rem; border:1px solid currentColor; margin-left:.3rem; vertical-align:middle; }
+  .pill-wild { color:var(--sage); } .pill-cottage { color:var(--earth); }
+  .pill-fly { color:var(--sage); } .pill-drive { color:var(--earth); }
+
+  .note { font-size:.63rem; line-height:1.65; color:var(--ink-soft); padding:.7rem 1rem; background:var(--cream); border-left:2px solid var(--border); margin-bottom:1.25rem; }
+  .note.warn { border-left-color:var(--earth-light); background:var(--earth-pale); color:var(--earth); }
+  .note.good { border-left-color:var(--sage-light); background:var(--sage-pale); color:var(--sage); }
+  .divider { height:1px; background:var(--border); margin:2rem 0; }
+
+  .controls { margin-bottom:2rem; }
+  .slider-group { margin-bottom:1.1rem; }
+  .slider-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:.35rem; }
+  .slider-label { font-size:.67rem; letter-spacing:.04em; color:var(--ink-mid); }
+  .slider-value { font-size:.7rem; font-weight:500; color:var(--sage); min-width:80px; text-align:right; }
+  input[type="range"] { -webkit-appearance:none; appearance:none; width:100%; height:2px; background:var(--border); outline:none; cursor:pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; background:var(--sage); border-radius:50%; cursor:pointer; }
+  input[type="range"]::-moz-range-thumb { width:13px; height:13px; background:var(--sage); border:none; border-radius:50%; cursor:pointer; }
+
+  /* ACCOMMODATION PICKER */
+  .accom-section-head { font-size:.58rem; letter-spacing:.18em; text-transform:uppercase; color:var(--earth); background:var(--earth-pale); padding:.5rem 1rem; border:1px solid var(--border); border-bottom:none; margin-top:1.25rem; }
+  .accom-section-head:first-child { margin-top:0; }
+  .accom-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:.25rem; }
+  .accom-card { background:var(--white); padding:.9rem 1rem; cursor:pointer; transition:background .15s; position:relative; user-select:none; }
+  .accom-card:hover { background:var(--cream); }
+  .accom-card.selected { background:var(--sage-pale); }
+  .accom-card.selected::after { content:'✓'; position:absolute; top:.55rem; right:.7rem; font-size:.7rem; color:var(--sage); }
+  .accom-card-name { font-size:.68rem; font-weight:500; color:var(--ink); margin-bottom:.18rem; }
+  .accom-card-detail { font-size:.58rem; color:var(--ink-soft); margin-bottom:.45rem; line-height:1.4; }
+  .accom-card-price { font-family:'Cormorant Garamond',serif; font-size:1.3rem; font-weight:300; color:var(--sage); }
+  .accom-card-price-sub { font-size:.52rem; color:var(--ink-soft); }
+  .accom-card-note { font-size:.55rem; color:var(--ink-soft); margin-top:.2rem; }
+
+  /* TOTAL BOX */
+  .total-box { background:var(--ink); color:var(--white); padding:1.5rem 1.25rem; margin-bottom:1.5rem; }
+  .total-box-room { font-size:.58rem; letter-spacing:.15em; text-transform:uppercase; color:rgba(247,244,239,.45); margin-bottom:.35rem; }
+  .total-box-value { font-family:'Cormorant Garamond',serif; font-size:2.6rem; font-weight:300; line-height:1; }
+  .total-box-sub { font-size:.6rem; color:rgba(247,244,239,.45); margin-top:.3rem; }
+  .total-box-rows { margin-top:.75rem; padding-top:.75rem; border-top:1px solid rgba(255,255,255,.1); }
+  .total-box-row { display:flex; justify-content:space-between; font-size:.63rem; padding:.2rem 0; }
+  .total-box-row span:last-child { font-weight:500; }
+
+  /* SUMMARY HERO */
+  .summary-hero { background:var(--ink); color:var(--white); padding:1.75rem; margin-bottom:2rem; display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+  .sh-label { font-size:.56rem; letter-spacing:.15em; text-transform:uppercase; color:rgba(247,244,239,.4); margin-bottom:.35rem; }
+  .sh-value { font-family:'Cormorant Garamond',serif; font-size:clamp(2rem,6vw,3rem); font-weight:300; line-height:1; }
+  .sh-sub { font-size:.58rem; color:rgba(247,244,239,.38); margin-top:.3rem; }
+  .sh-right { text-align:right; }
+  .sh-secondary { font-family:'Cormorant Garamond',serif; font-size:1.35rem; font-weight:300; color:var(--earth-light); }
+
+  /* ROUTE */
+  .route-wrap { display:flex; align-items:center; overflow-x:auto; padding-bottom:.5rem; margin:1.25rem 0; }
+  .rnode { flex-shrink:0; text-align:center; }
+  .rdot { width:9px; height:9px; border-radius:50%; margin:0 auto .3rem; background:var(--ink); }
+  .rdot.fly { background:var(--sage); } .rdot.drive { background:var(--earth); } .rdot.dest { background:var(--ink); outline:2px solid var(--sage); outline-offset:2px; }
+  .rname { font-size:.58rem; letter-spacing:.05em; color:var(--ink-mid); }
+  .rperson { font-size:.51rem; color:var(--ink-soft); margin-top:.06rem; }
+  .rline { flex:1; height:1px; min-width:28px; position:relative; margin-bottom:.75rem; }
+  .rline.fly { background:var(--sage-light); } .rline.drive { border-top:1px dashed var(--earth-light); background:none; }
+  .rline-lbl { position:absolute; top:-.9rem; left:50%; transform:translateX(-50%); font-size:.47rem; letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; }
+  .rline.fly .rline-lbl { color:var(--sage); } .rline.drive .rline-lbl { color:var(--earth); }
+
+  footer { text-align:center; padding:1.75rem; font-size:.58rem; letter-spacing:.1em; color:var(--ink-soft); border-top:1px solid var(--border); margin-top:2rem; }
+  footer a { color:var(--sage-light); }
+
+  @media(max-width:600px) {
+    header { padding:2rem 1.25rem; } main { padding:1.5rem 1rem 3rem; }
+    .summary-hero { flex-direction:column; } .sh-right { text-align:left; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <p class="header-eyebrow">Retreat Planning · Bodhi Khaya, Stanford · Western Cape</p>
+    <h1>The <em>Wild Pod</em><br>Retreat Planner</h1>
+    <p class="header-sub">3-night facilitated retreat · June 2026 · Tamacin &amp; Kerry facilitating</p>
+    <div class="header-badges">
+      <span class="badge">Retreat fee + accommodation picker</span>
+      <span class="badge">Real venue rates</span>
+      <span class="badge">Live calculator</span>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="nav-inner">
+    <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
+    <button class="tab-btn" onclick="switchTab('picker',this)">Accommodation Picker</button>
+    <button class="tab-btn" onclick="switchTab('retreat-fee',this)">Retreat Fee</button>
+    <button class="tab-btn" onclick="switchTab('travel',this)">Travel</button>
+    <button class="tab-btn" onclick="switchTab('calculator',this)">Calculator</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- OVERVIEW -->
+<div id="panel-overview" class="panel active">
+  <p class="page-intro">Pricing has two parts. Every attendee pays a fixed <strong>retreat fee</strong> covering facilitation, catering and margin. They then choose their own accommodation, booked directly with Bodhi Khaya. Use the Accommodation Picker to see total costs per room option.</p>
+
+  <div class="summary-hero">
+    <div>
+      <p class="sh-label">Retreat fee per person</p>
+      <div class="sh-value" id="ov-rf">R7,500</div>
+      <p class="sh-sub">covers facilitation · food (3 days) · margin</p>
+    </div>
+    <div class="sh-right">
+      <p class="sh-label">+ accommodation (attendee's choice)</p>
+      <div class="sh-secondary">R1,800 – R4,050 <span style="font-size:.6rem;color:rgba(247,244,239,.35)">/ 3 nights</span></div>
+      <p class="sh-sub">depending on room — paid direct to venue</p>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="metric-card-label">Retreat fee / person</div>
+      <div class="metric-card-value green" id="ov-rf2">R7,500</div>
+      <div class="metric-card-sub">fixed · all attendees</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-card-label">Total facilitator cost</div>
+      <div class="metric-card-value" id="ov-fac-cost">R31,528</div>
+      <div class="metric-card-sub">food, accom, travel, fees</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-card-label">Profit at 15%</div>
+      <div class="metric-card-value earth" id="ov-profit">R6,580</div>
+      <div class="metric-card-sub">from retreat fees</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-card-label">Participants</div>
+      <div class="metric-card-value" id="ov-guests">5</div>
+      <div class="metric-card-sub">min spend R7,000/night ✓</div>
+    </div>
+  </div>
+
+  <p class="section-label">What's included in the retreat fee</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Component</th><th>Notes</th><th class="r">Per person</th></tr></thead>
+      <tbody>
+        <tr><td>Food</td><td class="td-sub">R800/person/day × 3 days · plant-based catering</td><td class="r">R2,400</td></tr>
+        <tr><td>Share of all facilitator costs</td><td class="td-sub" id="ov-fac-share-note">food + accommodation + travel + fees ÷ 5 participants</td><td class="r" id="ov-fac-share">R6,306</td></tr>
+        <tr><td>Margin contribution</td><td class="td-sub" id="ov-margin-note">15% of break-even per person</td><td class="r" id="ov-margin-pp">R1,316</td></tr>
+        <tr class="total-row"><td colspan="2">Retreat fee per person</td><td class="r" id="ov-rf-total">R7,500</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="section-label">Example total costs by room choice</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Room</th><th>Location</th><th class="r">3 nights</th><th class="r">+ Retreat fee</th><th class="r">Total cost</th></tr></thead>
+      <tbody id="ov-examples"></tbody>
+    </table>
+  </div>
+  <p class="note good">Accommodation is booked and paid directly with Bodhi Khaya through their system — you collect only the retreat fee from each attendee. This keeps your cash flow simple and your financial exposure limited to facilitator costs.</p>
+</div>
+
+<!-- ACCOMMODATION PICKER -->
+<div id="panel-picker" class="panel">
+  <p class="page-intro">Select a room to see the attendee's total retreat cost. Rates are per person per night, self-catering — food is already covered in the retreat fee.</p>
+
+  <div class="total-box">
+    <div class="total-box-room" id="pk-room-name">— Select a room below —</div>
+    <div class="total-box-value" id="pk-total">—</div>
+    <div class="total-box-sub" id="pk-sub">Choose a room to calculate total attendee cost</div>
+    <div class="total-box-rows" id="pk-rows" style="display:none">
+      <div class="total-box-row"><span>Retreat fee (incl. food + facilitation)</span><span id="pk-rf-val">—</span></div>
+      <div class="total-box-row"><span>Accommodation (3 nights)</span><span id="pk-accom-val">—</span></div>
+    </div>
+  </div>
+
+  <div class="accom-section-head">Wild Pod — Main Building <span class="pill pill-wild">wild pod</span></div>
+  <div class="accom-grid">
+    <div class="accom-card" onclick="selectRoom(this,'A-frame Single','Podlet cabin · own bed · shared bathroom',800,false)">
+      <div class="accom-card-name">A-frame Single</div>
+      <div class="accom-card-detail">Podlet cabin · shared bathroom · 3 available</div>
+      <div class="accom-card-price">R800 <span class="accom-card-price-sub">/ night</span></div>
+    </div>
+    <div class="accom-card" onclick="selectRoom(this,'A-frame Double (per person sharing)','Podlet cabin · double/twin · shared bathroom',600,true)">
+      <div class="accom-card-name">A-frame Double <span style="font-size:.54rem;color:var(--ink-soft)">(sharing)</span></div>
+      <div class="accom-card-detail">Podlet cabin · shared bathroom · double/twin</div>
+      <div class="accom-card-price">R600 <span class="accom-card-price-sub">/ person / night</span></div>
+      <div class="accom-card-note">Room rate R1,200 ÷ 2 people</div>
+    </div>
+    <div class="accom-card" onclick="selectRoom(this,'Wild Pod Bedroom Single','Main King bedroom · shared bathroom',1150,false)">
+      <div class="accom-card-name">Wild Pod Bedroom Single</div>
+      <div class="accom-card-detail">Main building · King bed · shared bathroom</div>
+      <div class="accom-card-price">R1,150 <span class="accom-card-price-sub">/ night</span></div>
+    </div>
+    <div class="accom-card" onclick="selectRoom(this,'Wild Pod Bedroom Double (per person sharing)','Main King bedroom · shared bathroom',775,true)">
+      <div class="accom-card-name">Wild Pod Bedroom Double <span style="font-size:.54rem;color:var(--ink-soft)">(sharing)</span></div>
+      <div class="accom-card-detail">Main building · King bed · shared bathroom</div>
+      <div class="accom-card-price">R775 <span class="accom-card-price-sub">/ person / night</span></div>
+      <div class="accom-card-note">Room rate R1,550 ÷ 2 people</div>
+    </div>
+  </div>
+
+  <div class="accom-section-head" style="margin-top:1.25rem;">Cottage 1 — Sunbird <span class="pill pill-cottage">cottage</span></div>
+  <div class="accom-grid">
+    <div class="accom-card" onclick="selectRoom(this,'Sunbird Room 1 Single','En-suite bedroom · double/twin bed',1050,false)">
+      <div class="accom-card-name">Sunbird Room 1 — Single</div>
+      <div class="accom-card-detail">En-suite · double or twin bed</div>
+      <div class="accom-card-price">R1,050 <span class="accom-card-price-sub">/ night</span></div>
+    </div>
+    <div class="accom-card" onclick="selectRoom(this,'Sunbird Room 1 Double (per person sharing)','En-suite bedroom · sharing',675,true)">
+      <div class="accom-card-name">Sunbird Room 1 Double <span style="font-size:.54rem;color:var(--ink-soft)">(sharing)</span></div>
+      <div class="accom-card-detail">En-suite · double or twin bed</div>
+      <div class="accom-card-price">R675 <span class="accom-card-price-sub">/ person / night</span></div>
+      <div class="accom-card-note">Room rate R1,350 ÷ 2 people</div>
+    </div>
+    <div class="accom-card" onclick="selectRoom(this,'Sunbird Room 2 Single','Standard bedroom · separate bathroom',950,false)">
+      <div class="accom-card-name">Sunbird Room 2 — Single</div>
+      <div class="accom-card-detail">Separate bathroom · double or twin bed</div>
+      <div class="accom-card-price">R950 <span class="accom-card-price-sub">/ night</span></div>
+    </div>
+    <div class="accom-card" onclick="selectRoom(this,'Sunbird Room 2 Double (per person sharing)','Standard bedroom · sharing',625,true)">
+      <div class="accom-card-name">Sunbird Room 2 Double <span style="font-size:.54rem;color:var(--ink-soft)">(sharing)</span></div>
+      <div class="accom-card-detail">Separate bathroom · double or twin bed</div>
+      <div class="accom-card-price">R625 <span class="accom-card-price-sub">/ person / night</span></div>
+      <div class="accom-card-note">Room rate R1,250 ÷ 2 people</div>
+    </div>
+  </div>
+
+  <div class="accom-section-head" style="margin-top:1.25rem;">Cottage 2 — Heron <span class="pill pill-cottage">cottage</span></div>
+  <div class="accom-grid">
+    <div class="accom-card" onclick="selectRoom(this,'Heron Room 1 Single','En-suite bedroom · double/twin bed',1350,false)">
+      <div class="accom-card-name">Heron Room 1 — Single</div>
+      <div class="accom-card-detail">En-suite · double or twin bed</div>
+      <div class="accom-card-price">R1,350 <span class="accom-card-price-sub">/ night</span></div>
+    </div>
+    <div class="accom-card" onclick="selectRoom(this,'Heron Room 1 Double (per person sharing)','En-suite bedroom · sharing',825,true)">
+      <div class="accom-card-name">Heron Room 1 Double <span style="font-size:.54rem;color:var(--ink-soft)">(sharing)</span></div>
+      <div class="accom-card-detail">En-suite · double or twin bed</div>
+      <div class="accom-card-price">R825 <span class="accom-card-price-sub">/ person / night</span></div>
+      <div class="accom-card-note">Room rate R1,650 ÷ 2 people</div>
+    </div>
+    <div class="accom-card" onclick="selectRoom(this,'Heron Room 2 Single','En-suite bedroom · double/twin bed',1250,false)">
+      <div class="accom-card-name">Heron Room 2 — Single</div>
+      <div class="accom-card-detail">En-suite · double or twin bed</div>
+      <div class="accom-card-price">R1,250 <span class="accom-card-price-sub">/ night</span></div>
+    </div>
+    <div class="accom-card" onclick="selectRoom(this,'Heron Room 2 Double (per person sharing)','En-suite bedroom · sharing',775,true)">
+      <div class="accom-card-name">Heron Room 2 Double <span style="font-size:.54rem;color:var(--ink-soft)">(sharing)</span></div>
+      <div class="accom-card-detail">En-suite · double or twin bed</div>
+      <div class="accom-card-price">R775 <span class="accom-card-price-sub">/ person / night</span></div>
+      <div class="accom-card-note">Room rate R1,550 ÷ 2 people</div>
+    </div>
+  </div>
+
+  <p class="note" style="margin-top:1.25rem;">All rates are per night, self-catering (food covered in retreat fee). Double/sharing rates shown are per person. Accommodation is booked directly with Bodhi Khaya.</p>
+
+  <div class="divider"></div>
+  <p class="section-label">Full comparison — all rooms</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Room</th><th>Type</th><th class="r">Per night</th><th class="r">3 nights</th><th class="r">+ Retreat fee</th><th class="r">Total</th></tr></thead>
+      <tbody id="pk-all-rooms"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- RETREAT FEE -->
+<div id="panel-retreat-fee" class="panel">
+  <p class="page-intro">The retreat fee is the single amount every attendee pays you. It covers all facilitator costs, guest catering, and your profit margin. Accommodation is separate — paid directly to Bodhi Khaya.</p>
+
+  <p class="section-label">Facilitator costs</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Calculation</th><th class="r">Total</th></tr></thead>
+      <tbody>
+        <tr><td>Food — both facilitators</td><td class="td-sub">2 × R800/day × 3 days</td><td class="r">R4,800</td></tr>
+        <tr><td>Accommodation — both facilitators</td><td class="td-sub">2 × R1,600 (3 nights, own rooms at venue)</td><td class="r">R3,200</td></tr>
+        <tr><td>Travel — Tamacin</td><td class="td-sub" id="rf-tam-note">CT ↔ Stanford drive share</td><td class="r" id="rf-tam">R264</td></tr>
+        <tr><td>Travel — Kerry</td><td class="td-sub" id="rf-kerry-note">PE↔CT flights + shuttle + drive share</td><td class="r" id="rf-kerry">R5,064</td></tr>
+        <tr><td>Facilitation fees</td><td class="td-sub" id="rf-fees-note">2 × R7,800</td><td class="r" id="rf-fees">R15,600</td></tr>
+        <tr class="sub-row"><td colspan="2">Total facilitator cost</td><td class="r" id="rf-fac-total">R28,864</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="section-label">Guest catering (included in retreat fee)</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Calculation</th><th class="r">Total</th></tr></thead>
+      <tbody>
+        <tr><td>Catering for all guests</td><td class="td-sub" id="rf-gfood-note">5 guests × R800/day × 3 days</td><td class="r" id="rf-gfood">R12,000</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="section-label">Retreat fee calculation</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Component</th><th class="r">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>Total facilitator cost</td><td class="r" id="rf2-fac">R28,864</td></tr>
+        <tr><td>Total guest catering</td><td class="r" id="rf2-food">R12,000</td></tr>
+        <tr class="sub-row"><td>Break-even total</td><td class="r" id="rf2-be">R40,864</td></tr>
+        <tr class="margin-row"><td id="rf2-margin-lbl">Profit margin (15%)</td><td class="r" id="rf2-margin-amt">R6,130</td></tr>
+        <tr class="profit-row"><td>Revenue target</td><td class="r" id="rf2-revenue">R46,994</td></tr>
+        <tr class="total-row"><td id="rf2-pp-lbl">Retreat fee per person (÷ 5)</td><td class="r" id="rf2-pp">R9,399</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="metrics">
+    <div class="metric-card"><div class="metric-card-label">Retreat fee / person</div><div class="metric-card-value green" id="rf-m-pp">R9,399</div><div class="metric-card-sub">what you collect</div></div>
+    <div class="metric-card"><div class="metric-card-label">Includes food</div><div class="metric-card-value">R2,400</div><div class="metric-card-sub">R800/day × 3</div></div>
+    <div class="metric-card"><div class="metric-card-label">Total profit</div><div class="metric-card-value earth" id="rf-m-profit">R6,130</div><div class="metric-card-sub" id="rf-m-margin-lbl">at 15% margin</div></div>
+    <div class="metric-card"><div class="metric-card-label">Break-even / person</div><div class="metric-card-value" id="rf-m-be">R8,173</div><div class="metric-card-sub">no margin</div></div>
+  </div>
+
+  <p class="note warn">The retreat fee does not include accommodation. Guests book and pay Bodhi Khaya directly. You collect only the retreat fee — your financial risk is capped at facilitator costs.</p>
+
+  <div class="divider"></div>
+  <p class="section-label">Adjust variables</p>
+  <div class="controls">
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Facilitation fee (per facilitator)</span><span class="slider-value" id="rf-sl-fee-val">R7,800</span></div>
+      <input type="range" id="rf-sl-fee" min="0" max="20000" step="100" value="7800" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Number of participants</span><span class="slider-value" id="rf-sl-guests-val">5</span></div>
+      <input type="range" id="rf-sl-guests" min="3" max="10" step="1" value="5" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Profit margin target</span><span class="slider-value" id="rf-sl-margin-val">15%</span></div>
+      <input type="range" id="rf-sl-margin" min="0" max="50" step="1" value="15" oninput="recalc()">
+    </div>
+  </div>
+</div>
+
+<!-- TRAVEL -->
+<div id="panel-travel" class="panel">
+  <p class="section-label">Facilitator routes</p>
+  <p class="note warn">Diesel prices expected to rise significantly from 1 April 2026. Using R29/L as a conservative June estimate. Book Kerry's flights as soon as retreat dates are confirmed.</p>
+
+  <div class="route-wrap">
+    <div class="rnode"><div class="rdot fly"></div><div class="rname">PE</div><div class="rperson">both fly</div></div>
+    <div class="rline fly"><span class="rline-lbl">fly</span></div>
+    <div class="rnode"><div class="rdot fly"></div><div class="rname">CT</div><div class="rperson">land</div></div>
+    <div class="rline drive"><span class="rline-lbl">shared drive</span></div>
+    <div class="rnode"><div class="rdot dest"></div><div class="rname">Stanford</div><div class="rperson">Bodhi Khaya</div></div>
+    <div class="rline drive"><span class="rline-lbl">return</span></div>
+    <div class="rnode"><div class="rdot fly"></div><div class="rname">CT</div></div>
+    <div class="rline fly"><span class="rline-lbl">Kerry flies</span></div>
+    <div class="rnode"><div class="rdot fly"></div><div class="rname">PE</div><div class="rperson">Kerry home</div></div>
+  </div>
+  <p style="font-size:.6rem;color:var(--ink-soft);margin-bottom:1.5rem;">Tamacin is CT-based and returns home after drop-off. Kerry flies PE ↔ CT return.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Facilitator</th><th>Leg</th><th>Detail</th><th class="r">Cost</th></tr></thead>
+      <tbody>
+        <tr>
+          <td rowspan="2" style="border-right:1px solid var(--border);vertical-align:middle;font-weight:500;">Tamacin<span class="td-sub">CT based</span></td>
+          <td><span class="pill pill-drive">drive</span> CT ↔ Stanford</td>
+          <td class="td-sub" id="tr-tam-detail">280km × 6.5L/100 × R29/L ÷ 2</td>
+          <td class="r" id="tr-tam-drive">R264</td>
+        </tr>
+        <tr><td colspan="2" style="font-size:.63rem;color:var(--ink-soft);">No flights — based in CT</td><td class="r" style="color:var(--ink-soft);">—</td></tr>
+        <tr class="sub-row"><td colspan="3">Tamacin total</td><td class="r" id="tr-tam-total">R264</td></tr>
+        <tr>
+          <td rowspan="2" style="border-right:1px solid var(--border);vertical-align:middle;font-weight:500;">Kerry<span class="td-sub">flies from PE</span></td>
+          <td><span class="pill pill-fly">fly</span> PE ↔ CT return</td>
+          <td class="td-sub" id="tr-kerry-fly-detail">R2,800 flight + R2,000 shuttle</td>
+          <td class="r" id="tr-kerry-fly">R4,800</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-drive">drive</span> CT ↔ Stanford</td>
+          <td class="td-sub" id="tr-kerry-drive-detail">280km × 6.5L/100 × R29/L ÷ 2</td>
+          <td class="r" id="tr-kerry-drive">R264</td>
+        </tr>
+        <tr class="sub-row"><td colspan="3">Kerry total</td><td class="r" id="tr-kerry-total">R5,064</td></tr>
+        <tr class="total-row"><td colspan="3">Combined travel — both facilitators</td><td class="r" id="tr-combined">R5,328</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="divider"></div>
+  <p class="section-label">Adjust travel variables</p>
+  <div class="controls">
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Kerry: PE ↔ CT return flight</span><span class="slider-value" id="tr-sl-flight-val">R2,800</span></div>
+      <input type="range" id="tr-sl-flight" min="1000" max="6000" step="100" value="2800" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Kerry: shuttle / airport transfers</span><span class="slider-value" id="tr-sl-transfers-val">R2,000</span></div>
+      <input type="range" id="tr-sl-transfers" min="0" max="3000" step="100" value="2000" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Diesel price (June 2026 estimate)</span><span class="slider-value" id="tr-sl-diesel-val">R29.00/L</span></div>
+      <input type="range" id="tr-sl-diesel" min="21" max="36" step="0.5" value="29" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">CT ↔ Stanford (km round trip)</span><span class="slider-value" id="tr-sl-drive-val">280 km</span></div>
+      <input type="range" id="tr-sl-drive" min="150" max="400" step="10" value="280" oninput="recalc()">
+    </div>
+  </div>
+</div>
+
+<!-- CALCULATOR -->
+<div id="panel-calculator" class="panel">
+  <p class="page-intro">All variables in one place. Every change flows through to the retreat fee, accommodation picker, and all other sections.</p>
+
+  <div class="controls">
+    <p class="section-label">Travel</p>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Kerry: PE ↔ CT return flight</span><span class="slider-value" id="ca-flight-val">R2,800</span></div>
+      <input type="range" id="ca-flight" min="1000" max="6000" step="100" value="2800" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Kerry: shuttle / airport transfers</span><span class="slider-value" id="ca-transfers-val">R2,000</span></div>
+      <input type="range" id="ca-transfers" min="0" max="3000" step="100" value="2000" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Diesel price (June 2026)</span><span class="slider-value" id="ca-diesel-val">R29.00/L</span></div>
+      <input type="range" id="ca-diesel" min="21" max="36" step="0.5" value="29" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">CT ↔ Stanford (km round trip)</span><span class="slider-value" id="ca-drive-val">280 km</span></div>
+      <input type="range" id="ca-drive" min="150" max="400" step="10" value="280" oninput="recalc()">
+    </div>
+    <div class="divider"></div>
+    <p class="section-label">Retreat</p>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Facilitation fee (per facilitator)</span><span class="slider-value" id="ca-fee-val">R7,800</span></div>
+      <input type="range" id="ca-fee" min="0" max="20000" step="100" value="7800" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Number of participants</span><span class="slider-value" id="ca-guests-val">5</span></div>
+      <input type="range" id="ca-guests" min="3" max="10" step="1" value="5" oninput="recalc()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-header"><span class="slider-label">Profit margin target</span><span class="slider-value" id="ca-margin-val">15%</span></div>
+      <input type="range" id="ca-margin" min="0" max="50" step="1" value="15" oninput="recalc()">
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric-card"><div class="metric-card-label">Retreat fee / person</div><div class="metric-card-value green" id="ca-rf">R9,399</div><div class="metric-card-sub">excl. accommodation</div></div>
+    <div class="metric-card"><div class="metric-card-label">Break-even fee</div><div class="metric-card-value" id="ca-be">R8,173</div><div class="metric-card-sub">no margin</div></div>
+    <div class="metric-card"><div class="metric-card-label">Total profit</div><div class="metric-card-value earth" id="ca-profit">R6,130</div><div class="metric-card-sub">both facilitators share</div></div>
+    <div class="metric-card"><div class="metric-card-label">Total travel</div><div class="metric-card-value" id="ca-travel">R5,328</div><div class="metric-card-sub">both facilitators</div></div>
+  </div>
+
+  <p class="section-label">Retreat fee by participant count</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Participants</th><th class="r">Break-even fee</th><th class="r">Fee at <span id="ca-margin-th">15%</span></th><th class="r">Total profit</th></tr></thead>
+      <tbody id="ca-scenarios"></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  Bodhi Khaya · Stanford · Western Cape · June 2026 &nbsp;|&nbsp;
+  Tamacin &amp; Kerry &nbsp;|&nbsp;
+  <a href="https://www.bodhikhaya.com/our-rooms" target="_blank">bodhikhaya.com/our-rooms</a>
+</footer>
+
+<script>
+// TABS
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// FORMAT
+function fmt(n) { return 'R' + Math.round(n).toLocaleString('en-ZA'); }
+function set(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+
+// ALL ROOMS
+const ROOMS = [
+  { name:'A-frame Single', loc:'Wild Pod · main', rate:800, shared:false },
+  { name:'A-frame Double (per person)', loc:'Wild Pod · main · sharing', rate:600, shared:true },
+  { name:'Wild Pod Bedroom Single', loc:'Wild Pod · main', rate:1150, shared:false },
+  { name:'Wild Pod Bedroom Double (per person)', loc:'Wild Pod · main · sharing', rate:775, shared:true },
+  { name:'Sunbird Room 1 Single', loc:'Sunbird Cottage · en-suite', rate:1050, shared:false },
+  { name:'Sunbird Room 1 Double (per person)', loc:'Sunbird Cottage · en-suite · sharing', rate:675, shared:true },
+  { name:'Sunbird Room 2 Single', loc:'Sunbird Cottage', rate:950, shared:false },
+  { name:'Sunbird Room 2 Double (per person)', loc:'Sunbird Cottage · sharing', rate:625, shared:true },
+  { name:'Heron Room 1 Single', loc:'Heron Cottage · en-suite', rate:1350, shared:false },
+  { name:'Heron Room 1 Double (per person)', loc:'Heron Cottage · en-suite · sharing', rate:825, shared:true },
+  { name:'Heron Room 2 Single', loc:'Heron Cottage · en-suite', rate:1250, shared:false },
+  { name:'Heron Room 2 Double (per person)', loc:'Heron Cottage · en-suite · sharing', rate:775, shared:true },
+];
+
+// PICKER
+let selectedRate = null;
+function selectRoom(card, name, detail, ratePN, isShared) {
+  document.querySelectorAll('.accom-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  selectedRate = ratePN;
+  updatePicker(name, detail, ratePN);
+}
+function updatePicker(name, detail, ratePN) {
+  const rf = getRetreatFee();
+  const accom = ratePN * 3;
+  const total = rf + accom;
+  set('pk-room-name', name);
+  set('pk-total', fmt(total));
+  set('pk-sub', detail);
+  set('pk-rf-val', fmt(rf));
+  set('pk-accom-val', fmt(accom) + ' (R' + ratePN + '/night × 3)');
+  document.getElementById('pk-rows').style.display = 'block';
+}
+
+// GET CURRENT RETREAT FEE (for picker sync)
+function getRetreatFee() {
+  const fee = +document.getElementById('ca-fee').value;
+  const guests = +document.getElementById('ca-guests').value;
+  const marginPct = +document.getElementById('ca-margin').value;
+  const flight = +document.getElementById('ca-flight').value;
+  const transfers = +document.getElementById('ca-transfers').value;
+  const diesel = +document.getElementById('ca-diesel').value;
+  const driveKm = +document.getElementById('ca-drive').value;
+  const driveEach = (driveKm / 100) * 6.5 * diesel / 2;
+  const travelTotal = driveEach + (flight + transfers + driveEach);
+  const facTotal = 4800 + 3200 + travelTotal + (fee * 2);
+  const guestFood = guests * 800 * 3;
+  const breakeven = facTotal + guestFood;
+  return (breakeven * (1 + marginPct / 100)) / guests;
+}
+
+// SYNCED SLIDER PAIRS
+const SYNC = {
+  'ca-flight':   'tr-sl-flight',   'tr-sl-flight':   'ca-flight',
+  'ca-transfers':'tr-sl-transfers', 'tr-sl-transfers':'ca-transfers',
+  'ca-diesel':   'tr-sl-diesel',   'tr-sl-diesel':   'ca-diesel',
+  'ca-drive':    'tr-sl-drive',    'tr-sl-drive':    'ca-drive',
+  'ca-fee':      'rf-sl-fee',      'rf-sl-fee':      'ca-fee',
+  'ca-guests':   'rf-sl-guests',   'rf-sl-guests':   'ca-guests',
+  'ca-margin':   'rf-sl-margin',   'rf-sl-margin':   'ca-margin',
+};
+document.addEventListener('input', e => {
+  if (!e.target.matches('input[type="range"]')) return;
+  const peer = SYNC[e.target.id];
+  if (peer) { const el = document.getElementById(peer); if (el) el.value = e.target.value; }
+});
+
+// MAIN RECALC
+function recalc() {
+  const flight    = +document.getElementById('ca-flight').value;
+  const transfers = +document.getElementById('ca-transfers').value;
+  const diesel    = +document.getElementById('ca-diesel').value;
+  const driveKm   = +document.getElementById('ca-drive').value;
+  const facFee    = +document.getElementById('ca-fee').value;
+  const guests    = +document.getElementById('ca-guests').value;
+  const marginPct = +document.getElementById('ca-margin').value;
+
+  // Travel
+  const driveEach   = (driveKm / 100) * 6.5 * diesel / 2;
+  const kerryFly    = flight + transfers;
+  const tamTravel   = driveEach;
+  const kerryTravel = kerryFly + driveEach;
+  const travelTotal = tamTravel + kerryTravel;
+
+  // Costs
+  const facTotal  = 4800 + 3200 + travelTotal + (facFee * 2);
+  const guestFood = guests * 800 * 3;
+  const breakeven = facTotal + guestFood;
+  const marginAmt = breakeven * (marginPct / 100);
+  const revenue   = breakeven + marginAmt;
+  const rfPP      = revenue / guests;
+  const bePP      = breakeven / guests;
+  const facSharePP= facTotal / guests;
+  const marginPP  = marginAmt / guests;
+
+  // ── TRAVEL TAB ──
+  set('tr-tam-detail', driveKm + 'km × 6.5L/100 × R' + diesel.toFixed(0) + '/L ÷ 2');
+  set('tr-tam-drive', fmt(tamTravel)); set('tr-tam-total', fmt(tamTravel));
+  set('tr-kerry-fly-detail', fmt(flight) + ' flight + ' + fmt(transfers) + ' shuttle');
+  set('tr-kerry-fly', fmt(kerryFly));
+  set('tr-kerry-drive-detail', driveKm + 'km × 6.5L/100 × R' + diesel.toFixed(0) + '/L ÷ 2');
+  set('tr-kerry-drive', fmt(driveEach)); set('tr-kerry-total', fmt(kerryTravel));
+  set('tr-combined', fmt(travelTotal));
+  set('tr-sl-flight-val', fmt(flight)); set('tr-sl-transfers-val', fmt(transfers));
+  set('tr-sl-diesel-val', 'R'+diesel.toFixed(2)+'/L'); set('tr-sl-drive-val', driveKm+' km');
+
+  // ── RETREAT FEE TAB ──
+  set('rf-tam-note', driveKm+'km drive share ÷ 2');
+  set('rf-tam', fmt(tamTravel));
+  set('rf-kerry-note', fmt(flight)+' flight + '+fmt(transfers)+' shuttle + drive share');
+  set('rf-kerry', fmt(kerryTravel));
+  set('rf-fees-note', '2 × '+fmt(facFee)); set('rf-fees', fmt(facFee*2));
+  set('rf-fac-total', fmt(facTotal));
+  set('rf-gfood-note', guests+' guests × R800/day × 3 days'); set('rf-gfood', fmt(guestFood));
+  set('rf2-fac', fmt(facTotal)); set('rf2-food', fmt(guestFood));
+  set('rf2-be', fmt(breakeven));
+  set('rf2-margin-lbl', 'Profit margin ('+marginPct+'%)'); set('rf2-margin-amt', fmt(marginAmt));
+  set('rf2-revenue', fmt(revenue));
+  set('rf2-pp-lbl', 'Retreat fee per person (÷ '+guests+')'); set('rf2-pp', fmt(rfPP));
+  set('rf-m-pp', fmt(rfPP)); set('rf-m-profit', fmt(marginAmt));
+  set('rf-m-margin-lbl', 'at '+marginPct+'% margin'); set('rf-m-be', fmt(bePP));
+  set('rf-sl-fee-val', fmt(facFee)); set('rf-sl-guests-val', guests); set('rf-sl-margin-val', marginPct+'%');
+
+  // ── OVERVIEW TAB ──
+  set('ov-rf', fmt(rfPP)); set('ov-rf2', fmt(rfPP));
+  set('ov-fac-cost', fmt(facTotal)); set('ov-profit', fmt(marginAmt)); set('ov-guests', guests);
+  set('ov-fac-share-note', fmt(facTotal)+' ÷ '+guests+' participants');
+  set('ov-fac-share', fmt(facSharePP));
+  set('ov-margin-note', marginPct+'% of break-even per person');
+  set('ov-margin-pp', fmt(marginPP)); set('ov-rf-total', fmt(rfPP));
+
+  // Overview examples
+  const exRows = [
+    { name:'A-frame Single', loc:'Wild Pod', rate:800 },
+    { name:'Wild Pod Bedroom Single', loc:'Wild Pod', rate:1150 },
+    { name:'Sunbird Room 2 Single', loc:'Sunbird Cottage', rate:950 },
+    { name:'Heron Room 1 Single', loc:'Heron Cottage', rate:1350 },
+    { name:'A-frame Double (sharing)', loc:'Wild Pod', rate:600 },
+    { name:'Heron Room 1 Double (sharing)', loc:'Heron Cottage', rate:825 },
+  ];
+  const exTb = document.getElementById('ov-examples');
+  if (exTb) exTb.innerHTML = exRows.map(r => {
+    const a = r.rate*3, total = rfPP+a;
+    return `<tr><td>${r.name}</td><td class="td-sub">${r.loc}</td><td class="r">${fmt(a)}</td><td class="r">${fmt(rfPP)}</td><td class="r" style="font-weight:500;color:var(--success)">${fmt(total)}</td></tr>`;
+  }).join('');
+
+  // All rooms table
+  const pkTb = document.getElementById('pk-all-rooms');
+  if (pkTb) pkTb.innerHTML = ROOMS.map(r => {
+    const a = r.rate*3, total = rfPP+a;
+    return `<tr><td>${r.name}<span class="td-sub">${r.loc}</span></td><td>${r.shared?'Sharing':'Single'}</td><td class="r">R${r.rate}</td><td class="r">${fmt(a)}</td><td class="r">${fmt(rfPP)}</td><td class="r" style="font-weight:500">${fmt(total)}</td></tr>`;
+  }).join('');
+
+  // Update picker if room selected
+  if (selectedRate !== null) updatePicker(
+    document.getElementById('pk-room-name').textContent,
+    document.getElementById('pk-sub').textContent,
+    selectedRate
+  );
+
+  // ── CALCULATOR TAB ──
+  set('ca-flight-val', fmt(flight)); set('ca-transfers-val', fmt(transfers));
+  set('ca-diesel-val', 'R'+diesel.toFixed(2)+'/L'); set('ca-drive-val', driveKm+' km');
+  set('ca-fee-val', fmt(facFee)); set('ca-guests-val', guests); set('ca-margin-val', marginPct+'%');
+  set('ca-rf', fmt(rfPP)); set('ca-be', fmt(bePP)); set('ca-profit', fmt(marginAmt));
+  set('ca-travel', fmt(travelTotal)); set('ca-margin-th', marginPct+'%');
+
+  // Scenarios
+  const scTb = document.getElementById('ca-scenarios');
+  if (scTb) {
+    let rows = '';
+    for (let g = 3; g <= 10; g++) {
+      const gf = g*800*3;
+      const be = facTotal + gf;
+      const profit = be*(marginPct/100);
+      const pp = (be+profit)/g;
+      const bepp = be/g;
+      const cur = g === guests;
+      rows += `<tr ${cur?'style="background:var(--sage-pale);font-weight:500;"':''}><td>${g}${cur?' ◀':''}</td><td class="r">${fmt(bepp)}</td><td class="r">${fmt(pp)}</td><td class="r">${fmt(profit)}</td></tr>`;
+    }
+    scTb.innerHTML = rows;
+  }
+}
+
+recalc();
+</script>
+</body>
+</html>
